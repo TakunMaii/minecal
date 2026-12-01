@@ -1,0 +1,47 @@
+node_modules/
+dist/
+build/
+target/
+
+# local caches (workspace-local, because the default ~/.npm and ~/.cargo
+# may be read-only in sandboxed environments)
+.npm-cache/
+.cargo-home/
+.playwright/
+
+# verification output
+artifacts/
+
+# macOS tar writes these alongside files with extended attributes. They are
+# invisible on macOS and corrupt Linux builds if they travel.
+._*
+.DS_Store
+
+# Tauri / Rust
+packages/app/src-tauri/target/
+packages/app/src-tauri/gen/
+
+# build artefacts
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.app
+
+# misc
+.DS_Store
+*.log
+
+# Secrets and machine-specific build config. `.env.local` carries the real server
+# address for local desktop builds, which must never reach the repository.
+.env
+.env.local
+.env.*.local
+*.local
+
+# Local-only working notes (the development log lives here).
+.local-only/
+
+# editor
+.vscode/
+.idea/

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5"
+    />
+    <meta name="description" content="MineCal — a calm, multi-device weekly planner." />
+
+    <!--
+      theme-color is set from the synced settings at runtime so the mobile status
+      bar matches the page. This default covers the first paint.
+    -->
+    <meta name="theme-color" content="#FFFFFF" />
+
+    <!-- Installable as a home-screen app on iOS. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="MineCal" />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+
+    <title>MineCal</title>
+
+    <!--
+      Applied before paint: pick the stored colour mode and write it onto <html>.
+      Without this the app flashes white before React mounts, which is the most
+      obvious flaw in an installed dark-mode PWA.
+    -->
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('minecal:colorMode') || 'system';
+          var dark =
+            mode === 'dark' ||
+            (mode === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#000000' : '#FFFFFF');
+        } catch (e) {
+          /* storage unavailable; the light default stands */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

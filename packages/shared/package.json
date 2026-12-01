@@ -1,0 +1,19 @@
+{
+  "name": "@minecal/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Types, sync engine and recurrence logic shared by every MineCal client and the server.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

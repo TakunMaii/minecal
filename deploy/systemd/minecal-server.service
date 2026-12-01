@@ -1,0 +1,161 @@
+# MineCal sync server — systemd *user* unit.
+#
+# ---------------------------------------------------------------------------
+# WHY A USER UNIT AND NOT A SYSTEM UNIT
+#
+# `sudo` on your-server requires a password and is not available
+# non-interactively, so we cannot write to /etc/systemd/system or run
+# `systemctl daemon-reload` for the system manager. A user unit needs no
+# privileges at all: it lives in ~/.config/systemd/user/ and is driven by the
+# per-user systemd instance that is already running (verified:
+# `systemctl --user is-system-running` = running).
+#
+# Install with:
+#     install -Dm644 deploy/systemd/minecal-server.service \
+#         ~/.config/systemd/user/minecal-server.service
+#     systemctl --user daemon-reload
+#     systemctl --user enable --now minecal-server
+#
+# `enable --now` is used instead of a system unit because it is the only form
+# available without sudo. The one real trade-off is that a user service is tied
+# to the user's session: with `Linger=no` (the current setting on your-server) it
+# does NOT survive logout, and it starts at login rather than at boot. your-server
+# is a desktop that stays logged in, so this is acceptable — but it is a real
+# caveat, not a detail. If sudo ever becomes available, run
+# `loginctl enable-linger maii` to have the service start at boot and keep
+# running with nobody logged in.
+# ---------------------------------------------------------------------------
+
+[Unit]
+Description=MineCal sync server (Fastify + SQLite)
+Documentation=file:%h/Projects/minecal-server/deploy/README.md
+# The server binds loopback only and needs no network to start, but waiting for
+# the network avoids logging a pointless DNS error for the tunnel on boot.
+After=network-online.target
+Wants=network-online.target
+
+# Restart throttling. systemd's own default is 5 starts / 10s; 5 starts / 60s is
+# deliberately more forgiving because the usual cause of a crash loop here is a
+# bad .env (e.g. a token shorter than 16 characters), which an operator fixes by
+# hand. Once the burst is exhausted systemd gives up and the unit enters the
+# "failed" state; recover a genuine crash loop with:
+#     systemctl --user reset-failed minecal-server && systemctl --user restart minecal-server
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+# Type=exec (rather than the more common Type=simple) makes systemd wait for the
+# node binary to be exec'd successfully before considering the service started.
+# With Type=simple a wrong path in ExecStart still reports "started" and then
+# fails a moment later, which hides the real error; with Type=exec the failure
+# is reported as a start failure with the actual reason.
+Type=exec
+
+# --- where it runs ---------------------------------------------------------
+WorkingDirectory=/home/user/Projects/minecal-server
+
+# Node v26.13.1, resolved on the host with `command -v node` -> /usr/bin/node
+# (Arch's system package; NOT a nvm/volta shim, so there is no version manager
+# to initialise and no shell is involved). An absolute path is mandatory here:
+# systemd does not read ~/.bash_profile, and this account has no ~/.profile at
+# all, so anything PATH-dependent would be fragile.
+ExecStart=/usr/bin/node /home/user/Projects/minecal-server/packages/server/src/index.ts
+
+# The token lives here. NOTE: the server does NOT read .env itself — the
+# `loadEnvFile` helper in packages/server/src/config.ts exists but is never
+# called (grep finding, not an assumption), so systemd is what injects the
+# environment. Without this line the server exits with
+# "MINECAL_TOKEN must be set to a secret of at least 16 characters".
+# The file is intentionally NOT marked optional with a leading `-`: a missing
+# .env should fail loudly at start-up rather than fall through to a cryptic
+# config error. Variables already present in the environment win, because
+# EnvironmentFile does not override existing values.
+EnvironmentFile=%h/Projects/minecal-server/.env
+
+# --- restart policy --------------------------------------------------------
+Restart=on-failure
+# Long enough that a database lock or a slow start is not mistaken for a crash,
+# short enough that a real failure is retried promptly. Combined with the start
+# limit above this will not spin: at most 5 restarts per minute, then it stops.
+RestartSec=5
+
+# The server installs SIGTERM/SIGINT handlers and calls fastify's close(), which
+# drains in-flight requests. Long-poll sync requests (MINECAL_POLL_TIMEOUT,
+# default 25s) can legitimately be outstanding, so the stop timeout must exceed
+# that or systemd would SIGKILL a client mid-sync. 40s covers a full-length poll
+# plus shutdown. Restarts are therefore not instant while a client is polling.
+TimeoutStopSec=40
+KillSignal=SIGTERM
+
+# --- hardening -------------------------------------------------------------
+# Everything below was chosen to be safe for a *user* service, because several
+# of systemd's strongest sandboxing options are designed for system units and
+# either do nothing here or actively break this workload.
+
+# A compromise of the server must not be able to gain privileges. Safe: node
+# needs no setuid binaries and this process never escalates.
+NoNewPrivileges=yes
+
+# Gives the service its own /tmp and /var/tmp. VERIFIED on your-server: a file
+# written to /tmp by a test unit with this directive did not appear in the
+# host's /tmp. Harmless here — nothing needs to share /tmp.
+PrivateTmp=yes
+
+# Mounts the whole filesystem hierarchy read-only except /dev, /proc, /sys.
+# IMPORTANT, and easily got wrong: on your-server, /home is a SEPARATE btrfs
+# subvolume, so ProtectSystem=strict does NOT make /home read-only. This was
+# measured, not assumed — a test unit with ProtectSystem=strict was still able to
+# write to /home/user/selftest-escape. So this directive protects /usr, /etc,
+# /var and friends, but it is NOT what confines the database writes. Do not
+# treat it as home-directory isolation.
+ProtectSystem=strict
+
+# The one path the server must be able to write: it creates
+# ~/.local/share/minecal/ and the SQLite database plus its -wal/-shm siblings
+# inside it. The leading `-` means "ignore if missing"; without it, systemd
+# aborts the whole service with `status=226/NAMESPACE` when the directory does
+# not exist yet, which is exactly the state of a fresh machine. VERIFIED on
+# your-server: the `-` form starts successfully with the directory absent, the plain
+# form fails with 226/NAMESPACE. (This is belt-and-braces on this host, since
+# /home is a separate mount anyway — but it is required on any machine where
+# /home is part of the root filesystem, so keep it.)
+ReadWritePaths=-%h/.local/share/minecal
+
+# Standard, low-risk kernel-surface hardening. None of these restrict anything
+# node or SQLite needs.
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+
+# No setuid/setgid binaries, no realtime scheduling, no personality changes.
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+
+# DELIBERATELY NOT SET — listed so the next person does not "helpfully" add them:
+#
+#   MemoryDenyWriteExecute=yes  Would break V8's JIT, which needs writable and
+#                               executable pages. Kept at its default (no).
+#   ProtectHome=yes/read-only   The database, the credentials and the built
+#                               frontend all live under %h. ReadWritePaths does
+#                               not reliably re-open paths closed by
+#                               ProtectHome, so enabling this means re-testing
+#                               the whole service. Not worth the risk here.
+#   PrivateDevices=yes          Plausible and probably fine, but untested
+#                               against node + SQLite, so not claimed as working.
+#   SystemCallFilter=@system-service
+#                               Powerful, but a syscall filter that is slightly
+#                               too tight turns into an intermittent crash loop
+#                               that is painful to debug. Omitted on purpose.
+#   ProtectProc=invisible       Untested; node reads /proc for thread and CPU
+#                               information on some paths.
+#   RestrictAddressFamilies     Would need to allow AF_INET, AF_INET6 and
+#                               AF_UNIX; the marginal benefit is small next to
+#                               the chance of breaking DNS or SQLite's IPC.
+
+[Install]
+# default.target is the user-manager equivalent of multi-user/ graphical boot:
+# this is what `systemctl --user enable` hooks into.
+WantedBy=default.target

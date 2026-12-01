@@ -1,0 +1,91 @@
+# cloudflared systemd *user* unit for MineCal.
+#
+# This unit is installed to ~/.config/systemd/user/cloudflared.service by hand —
+# see deploy/cloudflared/minecal-tunnel.md, step 6. It is NOT installed by
+# `cloudflared service install`, because that command writes to
+# /etc/systemd/system and therefore needs sudo, which is unavailable here.
+#
+# Why this exists instead of letting the tunnel run in a terminal: the tunnel
+# must come back after the desktop logs in again, and it must not die with the
+# SSH session that started it. A user unit gives us that with no privileges.
+#
+# Reminder: this is a user service and the account has Linger=no, so the tunnel
+# stops when the user logs out. See the runbook's "Linger" section.
+
+[Unit]
+Description=Cloudflare Tunnel for calendar.example.com
+Documentation=file:%h/Projects/minecal-server/deploy/cloudflared/minecal-tunnel.md
+# The tunnel is useless before the origin exists, and a failed connection at
+# boot fills the journal with noise. Ordering is not a hard requirement (the
+# tunnel retries on its own), so this is After= rather than Requires=: if the
+# server is down, the tunnel should still run and serve its 502s.
+After=network-online.target minecal-server.service
+Wants=network-online.target
+
+# cloudflared reconnects on its own and only exits on a fatal error (bad
+# credentials, deleted tunnel, invalid config). So a restart is rare and this
+# throttle is generous. If it ever does spin, the cause is in the journal, not
+# in the restart policy:
+#     journalctl --user -u cloudflared -n 50 --no-pager
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+
+# Absolute path, because systemd does not read ~/.bash_profile and this account
+# has no ~/.profile: anything PATH-relative would be fragile. It also matches
+# what the runbook installs.
+#
+# Flag order follows the official docs (`cloudflared tunnel --config <path> run
+# <name>`): --no-autoupdate and --config are tunnel-command options. Both this
+# order and putting them before `tunnel` were tested against cloudflared 2026.11.2
+# on your-server and both work, so the documented one is used.
+ExecStart=/home/user/.local/bin/cloudflared tunnel --no-autoupdate --config /home/user/.cloudflared/config.yml run minecal
+
+# `--no-autoupdate` matters more here than in a container: this binary was
+# downloaded by hand into ~/.local/bin, and an auto-update would try to replace
+# a file in a directory the tunnel process only needs read access to. Explicit
+# upgrades are a deliberate step in the runbook instead.
+
+Restart=always
+RestartSec=5
+
+# cloudflared shuts down quickly when asked; it holds HTTP/2 streams to the
+# Cloudflare edge, not client state, so there is nothing to drain for long.
+# A short timeout keeps restarts snappy without risking a SIGKILL mid-flush.
+TimeoutStopSec=15
+KillSignal=SIGTERM
+
+# --- hardening (same reasoning as minecal-server.service) ------------------
+# This process talks to the internet over outbound 7844 and writes nothing
+# except its own log output, which systemd captures, so it can be locked down
+# harder than the server. It still must NOT be given ProtectHome or a
+# read-only home: the config, the tunnel credentials and the account cert all
+# live under %h/.cloudflared.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+
+# Note the absence of ReadWritePaths: unlike the server, this unit needs no
+# write access anywhere. ProtectSystem=strict therefore leaves it unable to
+# modify the filesystem at all, which is exactly right. (On this host /home is
+# a separate btrfs subvolume, so /home is not covered by ProtectSystem=strict
+# anyway — the real confinement here comes from the fact that cloudflared has
+# no reason to write, not from the mount flags.)
+
+# DELIBERATELY NOT SET: MemoryDenyWriteExecute (Go's runtime may need it and it
+# is untested here), SystemCallFilter (a too-tight filter becomes an
+# intermittent crash loop), RestrictAddressFamilies (cloudflared needs AF_INET,
+# AF_INET6 and AF_UNIX; not worth the regression risk for the small gain).
+
+[Install]
+WantedBy=default.target

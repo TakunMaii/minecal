@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MineCal">
+  <rect width="512" height="512" rx="112" fill="#5167F4"/>
+  <!-- A ruled page with a tick: the two ideas the app is built on. -->
+  <rect x="112" y="128" width="288" height="256" rx="24" fill="#FFFFFF" opacity="0.96"/>
+  <g stroke="#5167F4" stroke-width="16" stroke-linecap="round" opacity="0.28">
+    <line x1="152" y1="192" x2="360" y2="192"/>
+    <line x1="152" y1="256" x2="360" y2="256"/>
+    <line x1="152" y1="320" x2="288" y2="320"/>
+  </g>
+  <path d="M150 236 l26 26 l48 -56" fill="none" stroke="#5167F4" stroke-width="22"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

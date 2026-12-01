@@ -1,0 +1,25 @@
+{
+  "name": "@minecal/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MineCal sync server: an append-only op log in SQLite, served over HTTP.",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/static": "^11.0.0",
+    "@minecal/shared": "*",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

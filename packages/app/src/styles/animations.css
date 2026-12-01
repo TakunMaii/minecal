@@ -1,0 +1,146 @@
+/**
+ * Animations.
+ *
+ * Kept in CSS rather than inline styles because keyframes cannot be expressed as
+ * an inline style, and because `prefers-reduced-motion` is handled globally in
+ * `global.css` — these will simply not run for a user who has asked for less
+ * motion.
+ *
+ * The durations match the reference design: short, and eased out so elements
+ * settle rather than snap.
+ */
+
+/* The task card and menus rise very slightly as they appear. */
+@keyframes minecal-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes minecal-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* A newly created task settles into place instead of appearing abruptly. */
+@keyframes minecal-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/*
+ * Hover behaviour for the tick.
+ *
+ * The tick is invisible at rest and appears when the row is hovered or the
+ * control is focused, which is what makes a day read as plain text until you
+ * reach for it. This has to be CSS rather than React state: a hover handler per
+ * row would re-render the whole column on every pointer move.
+ */
+.minecal-row:hover .minecal-tick,
+.minecal-row:focus-within .minecal-tick,
+.minecal-tick:focus-visible {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+.minecal-tick[data-always='true'] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Do not scale a tick that is already showing because it is checked. */
+.minecal-row:hover .minecal-tick[data-checked='true'] {
+  transform: scale(1);
+}
+
+/* The row label lifts very slightly on hover to signal it is draggable. */
+.minecal-row-label:hover {
+  filter: brightness(0.97);
+}
+
+[data-theme='dark'] .minecal-row-label:hover {
+  filter: brightness(1.15);
+}
+
+/* A column body shows a faint tint while a task hovers over it as a drop target. */
+.minecal-day[data-drop-active='true'] .minecal-day-body {
+  background-color: var(--surface-hover);
+  border-radius: var(--ds-radius-m);
+}
+
+.minecal-scrim {
+  animation: minecal-fade-in 120ms ease-out;
+}
+
+/*
+ * Horizontal scroller around the week grid.
+ *
+ * It exists so the grid can be wider than the viewport on a phone, where seven
+ * columns cannot fit legibly.
+ */
+.minecal-week-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+  padding-bottom: 4px;
+  /* Scroll snapping makes a fling land on a day rather than between two. */
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+/*
+ * Fill the available page height.
+ *
+ * This has to live here rather than as an inline percentage. A percentage height
+ * on the grid would resolve against the scroller's `min-height`, which CSS does
+ * not treat as a definite size — so it resolved to `auto`, the grid stayed only
+ * as tall as its content, and an empty week collapsed to the 68px heading. The
+ * result was that a brand-new calendar had no clickable area at all and the
+ * first task could never be created.
+ *
+ * `--week-chrome` is the vertical space the week grid does not get: the header,
+ * the app padding, and the Someday area. It only has to be approximately right;
+ * `.minecal-day-body`'s own minimum keeps the columns usable if it drifts.
+ */
+.minecal-week {
+  --week-chrome: 232px;
+  min-height: calc(100vh - var(--week-chrome));
+}
+
+/*
+ * A floor on the clickable area of each day.
+ *
+ * Belt and braces with the min-height above: even in a very short window, or if
+ * the viewport maths above ever drifts, every column still offers several rows
+ * of ruled paper to click into.
+ */
+.minecal-day-body {
+  min-height: calc(var(--row-height) * 6);
+}
+
+.minecal-week-scroll > .minecal-week > [data-date] {
+  scroll-snap-align: start;
+}
+
+/* On a wide screen the grid never scrolls, so remove the extra padding. */
+@media (min-width: 1280px) {
+  .minecal-week-scroll {
+    overflow-x: visible;
+    padding-bottom: 0;
+    scroll-snap-type: none;
+  }
+}

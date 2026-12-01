@@ -1,0 +1,32 @@
+{
+  "name": "@minecal/app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MineCal web client — also the frontend for the Tauri desktop app and the phone PWA.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node ../../scripts/stamp-build.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "tauri": "tauri",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@minecal/shared": "*",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-notification": "^2.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

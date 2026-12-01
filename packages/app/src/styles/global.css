@@ -1,0 +1,229 @@
+/**
+ * Global stylesheet.
+ *
+ * Everything visual is driven by the CSS custom properties declared here, so the
+ * theme can be switched at runtime (including by the user's own accent and
+ * background choices) without touching a single component.
+ *
+ * The `--ds-*` names mirror Tweek's own variable naming where a value came
+ * straight from their stylesheet, which keeps the provenance obvious.
+ */
+
+:root {
+  /* Surfaces and text, overridden per theme below. */
+  --primary-accent: #5167f4;
+  --primary-background: #ffffff;
+  --primary-text: #000000;
+
+  /* Derived surface tints. */
+  --surface-raised: rgba(255, 255, 255, 0.9);
+  --surface-sunken: rgba(0, 0, 0, 0.02);
+  --surface-hover: rgba(0, 0, 0, 0.03);
+
+  /* The ruled-paper hairline and the faint task-row fill. */
+  --ruled-line: rgba(0, 0, 0, 0.1);
+  --task-fill: #0000000f;
+
+  /* Secondary text, e.g. the week number and Someday headings. */
+  --text-muted: rgba(0, 0, 0, 0.4);
+  --text-faint: rgba(0, 0, 0, 0.25);
+
+  --divider: rgba(0, 0, 0, 0.08);
+
+  /* Metrics, so components and the ruled-line tiling agree on one number. */
+  --row-height: 42px;
+  --day-heading-height: 68px;
+  --column-gap: 24px;
+  --row-gap: 16px;
+  /*
+   * Minimum width of a day column.
+   *
+   * Seven columns sharing a 390px phone screen would be ~26px each, which is
+   * unusable. Below the width needed to fit seven columns at this minimum the
+   * grid scrolls horizontally instead of compressing, preserving both legibility
+   * and the drag-between-days interaction.
+   */
+  --min-column-width: 150px;
+
+  --ds-radius-s: 6px;
+  --ds-radius-m: 12px;
+  --ds-radius-l: 16px;
+  --ds-radius-xl: 24px;
+  --ds-radius-menu: 16px;
+  --ds-radius-menu-item: 8px;
+  --ds-radius-toolbar: 10px;
+  --ds-radius-pill: 256px;
+
+  --ds-shadow-menu: 0 8px 16px rgba(0, 0, 0, 0.1);
+  --ds-blur-menu: blur(6px);
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --primary-background: #000000;
+  --primary-text: #ffffff;
+
+  --surface-raised: rgba(32, 32, 35, 0.9);
+  --surface-sunken: rgba(255, 255, 255, 0.02);
+  --surface-hover: rgba(255, 255, 255, 0.04);
+
+  --ruled-line: rgba(255, 255, 255, 0.1);
+  --task-fill: #ffffff0f;
+
+  --text-muted: rgba(255, 255, 255, 0.4);
+  --text-faint: rgba(255, 255, 255, 0.25);
+
+  --divider: rgba(255, 255, 255, 0.1);
+
+  /* Tell the browser to draw its own scrollbars and form controls dark. */
+  color-scheme: dark;
+}
+
+[data-compact='true'] {
+  --row-height: 36px;
+  --day-heading-height: 56px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 22px;
+  background: var(--primary-background);
+  color: var(--primary-text);
+  /* Tweek antialiases its text; without this the result looks heavier. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* The app owns its own scrolling regions. */
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/*
+ * Scrollbars: hidden until you actually scroll.
+ *
+ * A permanently visible bar on the right edge is visual noise in an app whose
+ * whole point is a calm page of ruled paper. `scrollbar-width: none` (standard)
+ * and the zero-width `::-webkit-scrollbar` (WebKit/Blink) remove it entirely;
+ * scrolling itself is unaffected, including with a wheel, trackpad, keyboard or
+ * touch. Nothing is lost, because the scroll position is obvious from the content.
+ *
+ * Note this applies to the app's own scroll regions. A text field that overflows
+ * still scrolls normally.
+ */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/*
+ * Text is not selectable by default.
+ *
+ * This is an app, not a document: dragging across the week view to move a task
+ * should never leave a trail of highlighted labels behind it, and a stray
+ * double-click should not select a day heading. Task *content* is the exception —
+ * a title or a note is something a person may genuinely want to copy — so those
+ * opt back in below.
+ */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/*
+ * Anything the user might want to copy.
+ *
+ * `input` and `textarea` are included because selection inside a form control is
+ * fundamental to editing, and the browser treats them as separate from the page
+ * for selection anyway.
+ */
+.selectable,
+input,
+textarea,
+[contenteditable='true'] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Task titles and notes are the content of the app, so they stay selectable. */
+.minecal-row-label {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* The app never selects text accidentally while dragging a task. */
+.dragging,
+.dragging * {
+  user-select: none !important;
+  cursor: grabbing !important;
+}
+
+/* Focus rings are keyboard-only, so pointer users never see them. */
+:focus-visible {
+  outline: 2px solid var(--primary-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Respect a user who has asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Screen-reader-only text, used for labels that would otherwise be icon-only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+

@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // `vite/client` is needed because these tests import the app's source,
+    // which reads `import.meta.env`. Without it the ambient types do not resolve
+    // and `import.meta.env` is an error even though the code is correct.
+    "types": ["node", "vitest/globals", "vite/client"]
+  },
+  "include": ["src/**/*.ts"]
+}

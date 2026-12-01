@@ -1,0 +1,40 @@
+{
+  "name": "minecal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MineCal \u2014 a multi-device, offline-first calendar and todo app with a Tweek-inspired week view.",
+  "workspaces": [
+    "packages/shared",
+    "packages/server",
+    "packages/app",
+    "tests"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,app -c cyan,magenta \"npm:dev:server\" \"npm:dev:app\"",
+    "dev:server": "npm run dev -w @minecal/server",
+    "dev:app": "npm run dev -w @minecal/app",
+    "build": "npm run build -w @minecal/app && npm run build -w @minecal/server",
+    "test": "npm run test -w @minecal/shared && npm run test -w @minecal/server && npm run test -w @minecal/app && npm run test -w @minecal/tests",
+    "typecheck": "npm run typecheck -w @minecal/shared && npm run typecheck -w @minecal/server && npm run typecheck -w @minecal/app && npm run typecheck -w @minecal/tests",
+    "start": "npm run start -w @minecal/server",
+    "test:acceptance": "npm run test -w @minecal/tests",
+    "test:e2e": "node scripts/e2e-deployed.mjs && node scripts/e2e-interactions.mjs && node scripts/e2e-recurrence.mjs && node scripts/e2e-live-sync.mjs && node scripts/e2e-recovery.mjs && node scripts/e2e-offline.mjs",
+    "test:visual": "node scripts/visual-check.mjs && node scripts/analyze-shots.mjs",
+    "verify:artifacts": "./scripts/verify-artifacts.sh",
+    "check:pwa": "node scripts/check-pwa.mjs",
+    "make:icons": "python3 scripts/make-icons.py",
+    "setup:tunnel": "./deploy/setup-tunnel.sh",
+    "check:docs": "./scripts/check-docs.sh",
+    "verify:desktop": "./scripts/verify-desktop-app.sh",
+    "test:public": "node scripts/e2e-public.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "playwright": "^1.65.1",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

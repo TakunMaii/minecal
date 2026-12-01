@@ -1,0 +1,53 @@
+[package]
+name = "minecal-desktop"
+version = "0.1.0"
+description = "MineCal desktop shell — Tauri 2 wrapper around the MineCal web client."
+authors = ["MineCal"]
+edition = "2021"
+rust-version = "1.77.2"
+
+# The Tauri convention: a tiny `main.rs` binary that only calls into a `lib.rs`
+# library target. Keeping the app in a library target makes the whole shell
+# unit-testable (and reusable for mobile targets) without spawning a webview.
+[lib]
+name = "minecal_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+# `tray-icon`            -> system tray support (TrayIconBuilder & friends).
+# `image-png`            -> decode PNG bytes for the tray/window icon so we do
+#                           not depend on `.ico` or on an extra image crate.
+tauri = { version = "2.13.0", features = ["tray-icon", "image-png"] }
+tauri-plugin-notification = "2.8.1"
+# Used to hand external URLs (e.g. the sync server's web UI) to the OS browser.
+tauri-plugin-opener = "2.7.3"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Time handling for the reminder scheduler.
+#
+# Why `time` and not `chrono`: the scheduler only needs two things from a date
+# library — (a) "what is the current unix time in milliseconds?" and (b) precise
+# local-offset lookup, because a `Reminder.at` is *local wall time* that must be
+# compared against the local clock, including DST. `time` 0.3 provides both with
+# an explicit, non-panicking `OffsetDateTime::now_local()` that returns an error
+# when the platform cannot determine the offset, and it is the crate Tauri's own
+# stack already pulls in (via `cookie`/`tao`), so it adds no new dependency tree.
+time = { version = "0.3", features = ["local-offset"] }
+
+[features]
+# Enabled by `tauri build --debug`; kept so the default `cargo build` matches
+# the behaviour of a release bundle.
+default = []
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+# NOTE: no `panic = "abort"` here (it is in the stock Tauri template) so that
+# `cargo test --release` keeps working.

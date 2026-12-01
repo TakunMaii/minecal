@@ -1,0 +1,21 @@
+{
+  "name": "@minecal/tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end acceptance tests that run the real server and real clients together.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@minecal/app": "*",
+    "@minecal/server": "*",
+    "@minecal/shared": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
